@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Clerk'd — Math Cash Register Game</title>
+<style>
+/* =============================================
+   CLERK'D — Grocery Store Math Game
+   Grade 7-8 | Real World Math
+   ============================================= */
+:root {
+  --bg:        #1a1a2e;
+  --panel:     #16213e;
+  --card:      #0f3460;
+  --pos-bg:    #1e2d40;
+  --pos-screen:#0a1628;
+  --green:     #00c896;
+  --green-dim: #007a5a;
+  --red:       #ff4757;
+  --yellow:    #ffd166;
+  --blue:      #4ecdc4;
+  --orange:    #ff6b35;
+  --text:      #f0f4f8;
+  --text-dim:  rgba(240,244,248,0.5);
+  --border:    rgba(255,255,255,0.08);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{
+  font-family:'Segoe UI',system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+#app{
+  width:100%;
+  max-width:520px;
+  height:100vh;
+  max-height:820px;
+  position:relative;
+  overflow:hidden;
+}
+
+/* ===== SCREENS ===== */
+.screen{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  transition:opacity 0.25s;
+}
+.screen.off{opacity:0;pointer-events:none;}
+
+/* ===== START SCREEN ===== */
+#s-start{
+  background:linear-gradient(160deg,#1a1a2e,#16213e,#0f3460);
+  gap:14px;
+  text-align:center;
+}
+.logo-icon{font-size:56px;line-height:1;}
+.game-title{
+  font-size:clamp(32px,8vw,44px);
+  font-weight:900;
+  letter-spacing:-1px;
+  line-height:1;
+}
+.game-title span{color:var(--green);}
+.game-tagline{
+  font-size:13px;
+  color:var(--text-dim);
+  letter-spacing:3px;
+  text-transform:uppercase;
+}
+.start-desc{
+  background:rgba(255,255,255,0.05);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:14px 18px;
+  font-size:13px;
+  line-height:1.7;
+  color:rgba(240,244,248,0.8);
+  max-width:340px;
+}
+.mode-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  width:100%;
+  max-width:340px;
+}
+.mode-card{
+  background:rgba(255,255,255,0.05);
+  border:1.5px solid var(--border);
+  border-radius:14px;
+  padding:16px 12px;
+  cursor:pointer;
+  transition:border-color 0.2s,transform 0.1s;
+  text-align:center;
+}
+.mode-card:hover{border-color:var(--green);transform:translateY(-2px);}
+.mode-card:active{transform:scale(0.97);}
+.mode-icon{font-size:28px;margin-bottom:6px;}
+.mode-name{font-size:14px;font-weight:800;margin-bottom:3px;}
+.mode-desc{font-size:11px;color:var(--text-dim);line-height:1.4;}
+
+/* ===== GAME SCREEN ===== */
+#s-game{
+  background:var(--bg);
+  padding:0;
+  justify-content:flex-start;
+  align-items:stretch;
+}
+
+/* Top bar */
+#topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 14px 8px;
+  background:var(--panel);
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.tb-left{display:flex;flex-direction:column;}
+.tb-mode{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px;}
+.tb-info{font-size:15px;font-weight:800;color:var(--yellow);}
+.tb-center{text-align:center;}
+.tb-timer-label{font-size:10px;color:var(--text-dim);}
+.tb-timer{
+  font-size:22px;
+  font-weight:900;
+  font-variant-numeric:tabular-nums;
+  transition:color 0.3s;
+}
+.tb-right{text-align:right;}
+.tb-score-label{font-size:10px;color:var(--text-dim);}
+.tb-score{font-size:18px;font-weight:900;color:var(--green);}
+
+/* Lives */
+#lives-row{
+  display:flex;
+  justify-content:center;
+  gap:6px;
+  padding:6px;
+  flex-shrink:0;
+}
+.life{font-size:16px;transition:all 0.2s;}
+.life.lost{opacity:0.15;filter:grayscale(1);}
+
+/* Customer area */
+#customer-area{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 14px 6px;
+  flex-shrink:0;
+  background:var(--panel);
+  border-bottom:1px solid var(--border);
+}
+#customer-avatar{
+  width:48px;height:48px;
+  border-radius:50%;
+  border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;
+  flex-shrink:0;
+  background:var(--card);
+}
+#customer-info{flex:1;}
+#customer-name{font-size:13px;font-weight:700;color:var(--text);}
+#customer-msg{font-size:12px;color:var(--text-dim);margin-top:2px;line-height:1.4;}
+#customer-payment-pref{
+  font-size:10px;
+  font-weight:700;
+  padding:3px 8px;
+  border-radius:50px;
+  flex-shrink:0;
+}
+.pref-cash{background:rgba(0,200,150,0.15);color:var(--green);border:1px solid var(--green);}
+.pref-card{background:rgba(78,205,196,0.15);color:var(--blue);border:1px solid var(--blue);}
+.pref-split{background:rgba(255,107,53,0.15);color:var(--orange);border:1px solid var(--orange);}
+
+/* POS Screen — receipt area */
+#pos-screen{
+  background:var(--pos-screen);
+  margin:8px 10px 0;
+  border-radius:12px 12px 0 0;
+  border:2px solid #2a3f5f;
+  border-bottom:none;
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  overflow:hidden;
+  transition:flex 0.3s ease, max-height 0.3s ease;
+}
+
+/* When payment mode active — collapse receipt, give room to controls */
+#s-game.payment-mode #pos-screen {
+  flex:0 0 auto;
+  max-height:120px;
+}
+
+#s-game.payment-mode #items-list {
+  display:none;
+}
+
+/* Items list */
+#items-list{
+  flex:1;
+  overflow-y:auto;
+  padding:8px 10px;
+  min-height:0;
+}
+#items-list::-webkit-scrollbar{width:4px;}
+#items-list::-webkit-scrollbar-track{background:transparent;}
+#items-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px;}
+
+.item-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:5px 0;
+  border-bottom:1px solid rgba(255,255,255,0.04);
+  font-size:13px;
+  animation:slideIn 0.2s ease;
+}
+@keyframes slideIn{from{transform:translateX(-10px);opacity:0;}to{transform:none;opacity:1;}}
+.item-emoji{font-size:16px;width:24px;flex-shrink:0;}
+.item-name{flex:1;padding:0 8px;color:var(--text);}
+.item-qty{color:var(--text-dim);font-size:12px;padding-right:8px;}
+.item-price{font-weight:700;color:var(--yellow);font-variant-numeric:tabular-nums;}
+
+/* Totals section */
+#totals-section{
+  padding:8px 10px;
+  border-top:1px solid rgba(255,255,255,0.07);
+  flex-shrink:0;
+}
+.total-row{
+  display:flex;
+  justify-content:space-between;
+  font-size:12px;
+  padding:2px 0;
+  color:var(--text-dim);
+}
+.total-row.main{
+  font-size:16px;
+  font-weight:900;
+  color:var(--text);
+  padding-top:6px;
+  border-top:1px solid rgba(255,255,255,0.1);
+  margin-top:4px;
+}
+.total-row.main .val{color:var(--green);}
+
+/* Scan animation */
+#scan-flash{
+  position:absolute;
+  inset:0;
+  background:rgba(0,200,150,0.06);
+  pointer-events:none;
+  opacity:0;
+  border-radius:12px;
+  transition:opacity 0.15s;
+}
+
+/* POS Controls */
+#pos-controls{
+  background:var(--pos-bg);
+  border:2px solid #2a3f5f;
+  border-top:none;
+  border-radius:0 0 12px 12px;
+  margin:0 10px 8px;
+  padding:10px;
+  flex-shrink:0;
+  overflow-y:auto;
+  max-height:calc(100vh - 280px);
+}
+#pos-controls::-webkit-scrollbar{width:3px;}
+#pos-controls::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15);border-radius:2px;}
+
+/* Numpad — tighter buttons so they fit without scrolling */
+#numpad{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:5px;
+}
+.np-btn{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:8px 4px;
+  color:var(--text);
+  font-size:15px;
+  font-weight:700;
+  cursor:pointer;
+  transition:background 0.1s;
+  font-family:inherit;
+  min-height:42px;
+}
+.np-btn:active{background:#1a4070;}
+.np-btn.wide{grid-column:span 2;}
+.np-btn.action{background:var(--green);color:#0a2e1f;}
+.np-btn.action:active{background:#00a07a;}
+.np-btn.del{background:rgba(255,71,87,0.15);color:var(--red);}
+
+/* Scan button */
+#scan-btn{
+  width:100%;
+  padding:12px;
+  background:var(--card);
+  border:1.5px solid #2a5f8f;
+  border-radius:10px;
+  color:var(--blue);
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  transition:background 0.15s;
+  margin-bottom:8px;
+}
+#scan-btn:hover{background:#1a4070;}
+#scan-btn:active{transform:scale(0.98);}
+#scan-btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+/* Payment buttons */
+#payment-section{display:none;gap:8px;flex-direction:column;}
+#payment-section.show{display:flex;}
+
+.payment-title{
+  font-size:11px;
+  color:var(--text-dim);
+  text-align:center;
+  text-transform:uppercase;
+  letter-spacing:2px;
+}
+
+#payment-btns{display:flex;gap:8px;}
+
+.pay-btn{
+  flex:1;
+  padding:12px 8px;
+  border:none;
+  border-radius:10px;
+  font-size:13px;
+  font-weight:800;
+  cursor:pointer;
+  transition:transform 0.1s,opacity 0.1s;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:3px;
+}
+.pay-btn:active{transform:scale(0.96);}
+.pay-btn span{font-size:10px;font-weight:400;opacity:0.8;}
+#btn-cash{background:var(--green);color:#0a2e1f;}
+#btn-card{background:var(--blue);color:#0a2e2e;}
+#btn-split{background:var(--orange);color:#2e1000;}
+
+/* Change input area */
+#change-area{
+  display:none;
+  flex-direction:column;
+  gap:8px;
+}
+#change-area.show{display:flex;}
+
+.change-question{
+  font-size:12px;
+  color:var(--text);
+  text-align:center;
+  line-height:1.4;
+  padding:2px 0;
+}
+.change-question strong{color:var(--yellow);}
+
+#change-input-wrap{
+  display:flex;
+  gap:8px;
+  align-items:center;
+}
+#change-prefix{
+  font-size:20px;
+  font-weight:900;
+  color:var(--green);
+}
+#change-input{
+  flex:1;
+  background:var(--pos-screen);
+  border:1.5px solid #2a5f8f;
+  border-radius:8px;
+  padding:8px 12px;
+  color:var(--text);
+  font-size:20px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  text-align:center;
+  outline:none;
+  font-family:inherit;
+}
+#change-input:focus{border-color:var(--green);}
+
+/* Split input */
+#split-area{
+  display:none;
+  flex-direction:column;
+  gap:8px;
+}
+#split-area.show{display:flex;}
+.split-label{font-size:12px;color:var(--text-dim);text-align:center;}
+#split-input-wrap{display:flex;gap:8px;}
+#cash-input,#card-input{
+  flex:1;
+  background:var(--pos-screen);
+  border:1.5px solid #2a5f8f;
+  border-radius:8px;
+  padding:8px;
+  color:var(--text);
+  font-size:15px;
+  font-weight:700;
+  text-align:center;
+  outline:none;
+  font-family:inherit;
+}
+#cash-input:focus{border-color:var(--green);}
+#card-input:focus{border-color:var(--blue);}
+.split-hints{font-size:11px;color:var(--text-dim);text-align:center;}
+#split-submit{
+  padding:10px;
+  background:var(--orange);
+  border:none;
+  border-radius:8px;
+  color:white;
+  font-size:14px;
+  font-weight:800;
+  cursor:pointer;
+  font-family:inherit;
+}
+
+/* Feedback overlay */
+#feedback{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  pointer-events:none;
+  z-index:50;
+  opacity:0;
+  transition:opacity 0.2s;
+}
+#feedback.show{opacity:1;}
+#feedback-icon{font-size:52px;}
+#feedback-text{
+  font-size:18px;
+  font-weight:900;
+  text-align:center;
+}
+#feedback-sub{
+  font-size:13px;
+  text-align:center;
+  max-width:260px;
+  line-height:1.5;
+}
+
+/* ===== GAME OVER / RESULTS SCREEN ===== */
+#s-over{
+  background:linear-gradient(160deg,#1a1a2e,#16213e);
+  gap:12px;
+  text-align:center;
+  padding:20px;
+}
+.over-emoji{font-size:52px;}
+.over-title{font-size:28px;font-weight:900;letter-spacing:-0.5px;}
+.over-sub{font-size:13px;color:var(--text-dim);max-width:280px;line-height:1.5;}
+.results-card{
+  background:rgba(255,255,255,0.04);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:16px 20px;
+  width:100%;
+  max-width:320px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.result-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:13px;
+}
+.result-row .rl{color:var(--text-dim);}
+.result-row .rv{font-weight:800;font-size:15px;color:var(--text);}
+.result-row .rv.good{color:var(--green);}
+.result-row .rv.bad{color:var(--red);}
+.score-big{
+  font-size:52px;
+  font-weight:900;
+  color:var(--green);
+  line-height:1;
+}
+.score-lbl{font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px;}
+.perf-bar-wrap{margin-top:4px;}
+.perf-label{font-size:11px;color:var(--text-dim);margin-bottom:4px;text-align:left;}
+.perf-bar{
+  height:8px;
+  background:rgba(255,255,255,0.08);
+  border-radius:4px;
+  overflow:hidden;
+}
+.perf-fill{
+  height:100%;
+  border-radius:4px;
+  transition:width 0.8s ease;
+}
+.report-box{
+  background:rgba(255,255,255,0.03);
+  border:1px dashed rgba(255,255,255,0.12);
+  border-radius:10px;
+  padding:10px 14px;
+  font-size:12px;
+  color:var(--text-dim);
+  max-width:320px;
+  line-height:1.7;
+  text-align:left;
+  cursor:pointer;
+  transition:border-color 0.2s;
+}
+.report-box:hover{border-color:rgba(255,255,255,0.3);}
+.over-btns{display:flex;gap:8px;width:100%;max-width:320px;}
+.over-btn{
+  flex:1;
+  padding:14px;
+  border:none;
+  border-radius:50px;
+  font-size:15px;
+  font-weight:800;
+  cursor:pointer;
+  font-family:inherit;
+  transition:transform 0.1s;
+}
+.over-btn:active{transform:scale(0.96);}
+.btn-primary{background:var(--green);color:#0a2e1f;}
+.btn-secondary{
+  background:rgba(255,255,255,0.07);
+  border:1px solid var(--border);
+  color:var(--text);
+}
+
+/* ===== TRANSITION ===== */
+#transition{
+  position:absolute;
+  inset:0;
+  background:rgba(26,26,46,0.95);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  z-index:100;
+  display:none;
+}
+.trans-round{font-size:12px;color:var(--text-dim);text-transform:uppercase;letter-spacing:3px;}
+.trans-customer{font-size:48px;}
+.trans-name{font-size:20px;font-weight:800;}
+.trans-items{font-size:13px;color:var(--text-dim);}
+.trans-bar{
+  width:200px;
+  height:3px;
+  background:rgba(255,255,255,0.1);
+  border-radius:2px;
+  overflow:hidden;
+  margin-top:8px;
+}
+.trans-fill{
+  height:100%;
+  background:var(--green);
+  border-radius:2px;
+  animation:load 1.5s linear forwards;
+}
+@keyframes load{from{width:0}to{width:100%}}
+
+/* Back button */
+#back-btn{
+  display:none;
+  align-items:center;
+  gap:6px;
+  background:none;
+  border:none;
+  color:var(--text-dim);
+  font-size:12px;
+  font-family:inherit;
+  cursor:pointer;
+  padding:0 0 6px;
+  transition:color 0.15s;
+}
+#back-btn:hover{color:var(--text);}
+#back-btn.show{display:flex;}
+
+/* Sticky total bar — always visible during payment */
+#sticky-total{
+  display:none;
+  align-items:center;
+  justify-content:space-between;
+  background:rgba(0,200,150,0.1);
+  border:1.5px solid rgba(0,200,150,0.35);
+  border-radius:10px;
+  padding:6px 12px;
+  margin-bottom:6px;
+}
+#sticky-total.show{ display:flex; }
+.st-left{ font-size:10px; color:var(--text-dim); text-transform:uppercase; letter-spacing:1px; }
+.st-amount{ font-size:18px; font-weight:900; color:var(--green); font-variant-numeric:tabular-nums; }
+.st-breakdown{ font-size:10px; color:var(--text-dim); text-align:right; line-height:1.4; }
+
+/* Bag notice */
+#bag-notice{
+  background:rgba(255,209,102,0.1);
+  border:1px solid rgba(255,209,102,0.3);
+  border-radius:8px;
+  padding:6px 10px;
+  font-size:12px;
+  color:var(--yellow);
+  display:none;
+  text-align:center;
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- START SCREEN -->
+  <div class="screen" id="s-start">
+    <div class="logo-icon">🏪</div>
+    <div class="game-title">CLERK'D<span>.</span></div>
+    <div class="game-tagline">Real World Math · Grade 7–8</div>
+    <p class="start-desc">
+      You're the grocery store clerk. Scan items, handle payments, calculate change — all before the customer loses patience.
+    </p>
+    <div class="mode-grid">
+      <div class="mode-card" onclick="startGame('story')">
+        <div class="mode-icon">📖</div>
+        <div class="mode-name">Story Mode</div>
+        <div class="mode-desc">5 rounds of customers. Get a full performance report.</div>
+      </div>
+      <div class="mode-card" onclick="startGame('survival')">
+        <div class="mode-icon">⚡</div>
+        <div class="mode-name">Survival</div>
+        <div class="mode-desc">Keep going until 3 mistakes. Beat your high score.</div>
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--text-dim);text-align:center;line-height:1.8;">
+      ⌨️ Type your answer · 🖱 Click or tap to scan<br>
+      📱 Works on phones, tablets, and Chromebooks
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="screen off" id="s-game">
+
+    <!-- Feedback overlay -->
+    <div id="feedback">
+      <div id="feedback-icon">✅</div>
+      <div id="feedback-text">Correct!</div>
+      <div id="feedback-sub"></div>
+    </div>
+
+    <!-- Transition overlay -->
+    <div id="transition">
+      <div class="trans-round" id="trans-round">Round 1 of 5</div>
+      <div class="trans-customer" id="trans-emoji">🧑</div>
+      <div class="trans-name" id="trans-name">Customer arriving...</div>
+      <div class="trans-items" id="trans-items">3 items to scan</div>
+      <div class="trans-bar"><div class="trans-fill"></div></div>
+    </div>
+
+    <!-- Top bar -->
+    <div id="topbar">
+      <div class="tb-left">
+        <div class="tb-mode" id="tb-mode">Story Mode</div>
+        <div class="tb-info" id="tb-info">Round 1 of 5</div>
+      </div>
+      <div class="tb-center">
+        <div class="tb-timer-label">TIME</div>
+        <div class="tb-timer" id="tb-timer">30</div>
+      </div>
+      <div class="tb-right">
+        <div class="tb-score-label">SCORE</div>
+        <div class="tb-score" id="tb-score">0</div>
+      </div>
+    </div>
+
+    <!-- Lives (survival mode) -->
+    <div id="lives-row"></div>
+
+    <!-- Customer area -->
+    <div id="customer-area">
+      <div id="customer-avatar">🧑</div>
+      <div id="customer-info">
+        <div id="customer-name">Customer</div>
+        <div id="customer-msg">Place items on the belt...</div>
+      </div>
+      <div id="customer-payment-pref" class="pref-cash">CASH</div>
+    </div>
+
+    <!-- POS Screen -->
+    <div id="pos-screen" style="position:relative;">
+      <div id="scan-flash"></div>
+      <div id="items-list"></div>
+      <div id="totals-section">
+        <div class="total-row" id="row-subtotal" style="display:none;">
+          <span>Subtotal</span><span class="val" id="val-subtotal">$0.00</span>
+        </div>
+        <div class="total-row" id="row-bag" style="display:none;">
+          <span>Bag (×<span id="bag-count">1</span>)</span>
+          <span class="val" id="val-bag">$0.10</span>
+        </div>
+        <div class="total-row" id="row-fee" style="display:none;">
+          <span>Card fee</span><span class="val" id="val-fee">+$0.35</span>
+        </div>
+        <div class="total-row main" id="row-total" style="display:none;">
+          <span>TOTAL</span><span class="val" id="val-total">$0.00</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- POS Controls -->
+    <div id="pos-controls">
+      <!-- Back button -->
+      <button id="back-btn" onclick="goBack()">← Change payment method</button>
+
+      <!-- Sticky total — always visible during payment phase -->
+      <div id="sticky-total">
+        <div>
+          <div class="st-left">Total Due</div>
+          <div class="st-amount" id="st-amount">$0.00</div>
+        </div>
+        <div class="st-breakdown" id="st-breakdown"></div>
+      </div>
+
+      <div id="bag-notice">🛍️ This customer needs bags (+$0.10 each)</div>
+
+      <button id="scan-btn" onclick="scanNext()">
+        📷 SCAN NEXT ITEM
+      </button>
+
+      <!-- Payment buttons -->
+      <div id="payment-section">
+      <div class="payment-title">How is <span id="pay-hint-name">the customer</span> paying? <span id="pay-hint-badge" style="font-size:10px;opacity:0.6;">(check the badge →)</span></div>
+        <div id="payment-btns">
+          <button class="pay-btn" id="btn-cash" onclick="choosePay('cash')">
+            💵 Cash<span>Exact change</span>
+          </button>
+          <button class="pay-btn" id="btn-card" onclick="choosePay('card')">
+            💳 Card<span>+$0.35 fee</span>
+          </button>
+          <button class="pay-btn" id="btn-split" onclick="choosePay('split')">
+            🔀 Split<span>Cash + Card</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Change calculation -->
+      <div id="change-area">
+        <div class="change-question" id="change-q"></div>
+        <div id="change-input-wrap">
+          <span id="change-prefix">$</span>
+          <input type="text" id="change-input" placeholder="0.00" inputmode="decimal" autocomplete="off">
+        </div>
+        <div id="numpad">
+          <button class="np-btn" onclick="np('1')">1</button>
+          <button class="np-btn" onclick="np('2')">2</button>
+          <button class="np-btn" onclick="np('3')">3</button>
+          <button class="np-btn" onclick="np('4')">4</button>
+          <button class="np-btn" onclick="np('5')">5</button>
+          <button class="np-btn" onclick="np('6')">6</button>
+          <button class="np-btn" onclick="np('7')">7</button>
+          <button class="np-btn" onclick="np('8')">8</button>
+          <button class="np-btn" onclick="np('9')">9</button>
+          <button class="np-btn del" onclick="np('del')">⌫</button>
+          <button class="np-btn" onclick="np('0')">0</button>
+          <button class="np-btn" onclick="np('.')">.</button>
+          <button class="np-btn wide action" onclick="submitChange()">✓ CONFIRM</button>
+        </div>
+      </div>
+
+      <!-- Split payment -->
+      <div id="split-area">
+        <div class="split-label">Total: <strong id="split-total-display">$0.00</strong> — Enter cash and card amounts</div>
+        <div id="split-input-wrap">
+          <input type="text" id="cash-input" placeholder="Cash $" inputmode="decimal">
+          <input type="text" id="card-input" placeholder="Card $" inputmode="decimal">
+        </div>
+        <div class="split-hints">Cash + Card must equal the total · Card portion +$0.35 fee already included</div>
+        <button id="split-submit" onclick="submitSplit()">✓ PROCESS PAYMENT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER SCREEN -->
+  <div class="screen off" id="s-over">
+    <div class="over-emoji" id="over-emoji">🎉</div>
+    <div class="over-title" id="over-title">Shift Complete!</div>
+    <div class="over-sub" id="over-sub">You handled all your customers today.</div>
+    <div class="score-big" id="over-score">0</div>
+    <div class="score-lbl">POINTS</div>
+
+    <div class="results-card" id="results-card">
+      <div class="result-row">
+        <span class="rl">Customers served</span>
+        <span class="rv" id="r-customers">0</span>
+      </div>
+      <div class="result-row">
+        <span class="rl">Correct answers</span>
+        <span class="rv good" id="r-correct">0</span>
+      </div>
+      <div class="result-row">
+        <span class="rl">Mistakes made</span>
+        <span class="rv bad" id="r-mistakes">0</span>
+      </div>
+      <div class="result-row">
+        <span class="rl">Avg time per customer</span>
+        <span class="rv" id="r-avgtime">0s</span>
+      </div>
+      <div class="perf-bar-wrap">
+        <div class="perf-label">Accuracy</div>
+        <div class="perf-bar">
+          <div class="perf-fill" id="perf-fill" style="width:0%;background:var(--green);"></div>
+        </div>
+      </div>
+      <div class="result-row" style="margin-top:4px;">
+        <span class="rl">Grade</span>
+        <span class="rv" id="r-grade" style="font-size:18px;">—</span>
+      </div>
+    </div>
+
+    <div class="report-box" onclick="downloadReport()" id="report-box">
+      📋 Download Performance Report (PDF)<br>
+      <span style="font-size:11px;opacity:0.6;">Share with your teacher · Shows full breakdown</span>
+    </div>
+
+    <div class="over-btns">
+      <button class="over-btn btn-secondary" onclick="showScreen('s-start')">Menu</button>
+      <button class="over-btn btn-primary" id="retry-btn" onclick="retryGame()">Play Again</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// =============================================
+// PRODUCT DATABASE
+// =============================================
+const PRODUCTS = [
+  {name:"Whole Milk",      emoji:"🥛", price:3.49, category:"dairy"},
+  {name:"White Bread",     emoji:"🍞", price:2.99, category:"bakery"},
+  {name:"Large Eggs (12)", emoji:"🥚", price:4.29, category:"dairy"},
+  {name:"Cheddar Cheese",  emoji:"🧀", price:5.79, category:"dairy"},
+  {name:"Chicken Breast",  emoji:"🍗", price:8.49, category:"meat"},
+  {name:"Ground Beef",     emoji:"🥩", price:6.99, category:"meat"},
+  {name:"Pasta",           emoji:"🍝", price:1.99, category:"pantry"},
+  {name:"Tomato Sauce",    emoji:"🍅", price:2.49, category:"pantry"},
+  {name:"Orange Juice",    emoji:"🍊", price:4.99, category:"drinks"},
+  {name:"Sparkling Water", emoji:"💧", price:1.29, category:"drinks"},
+  {name:"Potato Chips",    emoji:"🥔", price:3.79, category:"snacks"},
+  {name:"Chocolate Bar",   emoji:"🍫", price:1.89, category:"snacks"},
+  {name:"Apples (bag)",    emoji:"🍎", price:5.49, category:"produce"},
+  {name:"Bananas",         emoji:"🍌", price:1.79, category:"produce"},
+  {name:"Broccoli",        emoji:"🥦", price:2.29, category:"produce"},
+  {name:"Baby Carrots",    emoji:"🥕", price:2.99, category:"produce"},
+  {name:"Greek Yogurt",    emoji:"🍶", price:4.49, category:"dairy"},
+  {name:"Butter",          emoji:"🧈", price:5.29, category:"dairy"},
+  {name:"Frozen Pizza",    emoji:"🍕", price:6.49, category:"frozen"},
+  {name:"Ice Cream",       emoji:"🍦", price:4.99, category:"frozen"},
+  {name:"Cereal",          emoji:"🥣", price:4.79, category:"pantry"},
+  {name:"Coffee",          emoji:"☕", price:9.99, category:"pantry"},
+  {name:"Soap",            emoji:"🧼", price:2.49, category:"health"},
+  {name:"Shampoo",         emoji:"🧴", price:5.99, category:"health"},
+];
+
+const CUSTOMERS = [
+  {name:"Mrs. Patterson", emoji:"👩", msg:"Good morning! Just my usual groceries.", pref:"cash"},
+  {name:"Jake",           emoji:"🧑", msg:"Hey! In a rush, quick scan please.", pref:"card"},
+  {name:"Ms. Chen",       emoji:"👩‍💼", msg:"Hi! Half cash half card today if that's okay?", pref:"split"},
+  {name:"Mr. Rodriguez",  emoji:"👨", msg:"Afternoon! Cash today.", pref:"cash"},
+  {name:"Sarah",          emoji:"👧", msg:"Just a few things! Card please.", pref:"card"},
+  {name:"Mr. Thompson",   emoji:"👴", msg:"Take your time dear. Cash only.", pref:"cash"},
+  {name:"Priya",          emoji:"👩‍🎓", msg:"Card please — in a bit of a hurry!", pref:"card"},
+  {name:"Dave",           emoji:"🧔", msg:"Split payment today, cheers!", pref:"split"},
+  {name:"Ms. Kim",        emoji:"👩‍🔬", msg:"Morning! Card is fine.", pref:"card"},
+  {name:"Uncle Joe",      emoji:"🧓", msg:"Cash. Always cash.", pref:"cash"},
+];
+
+const BAG_COST = 0.10;
+const CARD_FEE = 0.35;
+
+// =============================================
+// GAME STATE
+// =============================================
+let gs = {};
+let timerInterval = null;
+let lastMode = 'story';
+
+function resetState(mode) {
+  gs = {
+    mode,
+    score: 0,
+    round: 0,
+    totalRounds: mode === 'story' ? 5 : Infinity,
+    lives: 3,
+    customer: null,
+    items: [],
+    scannedIndex: 0,
+    subtotal: 0,
+    bags: 0,
+    total: 0,
+    payMode: null,
+    timeLeft: 35,
+    timerRunning: false,
+    // Stats
+    customersServed: 0,
+    correctAnswers: 0,
+    mistakes: 0,
+    customerTimes: [],
+    customerStart: 0,
+    // Session log for report
+    log: [],
+  };
+}
+
+// =============================================
+// SCREEN MANAGEMENT
+// =============================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('off'));
+  const el = document.getElementById(id);
+  if (el) el.classList.remove('off');
+}
+
+// =============================================
+// AUDIO
+// =============================================
+let actx = null;
+function audio() {
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  return actx;
+}
+function beep(freq, dur, vol=0.12, type='sine', slide=0) {
+  try {
+    const a=audio(), o=a.createOscillator(), g=a.createGain();
+    o.connect(g); g.connect(a.destination);
+    o.type=type; o.frequency.value=freq;
+    if(slide) o.frequency.linearRampToValueAtTime(slide, a.currentTime+dur);
+    g.gain.setValueAtTime(vol, a.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, a.currentTime+dur);
+    o.start(); o.stop(a.currentTime+dur);
+  } catch(e){}
+}
+function sfxScan()    { beep(880,0.06,0.1,'sine'); }
+function sfxCorrect() { beep(523,0.08,0.12,'sine'); setTimeout(()=>beep(659,0.1,0.12,'sine'),80); setTimeout(()=>beep(784,0.15,0.12,'sine'),160); }
+function sfxWrong()   { beep(220,0.2,0.15,'square'); }
+function sfxTick()    { beep(440,0.04,0.06,'sine'); }
+function sfxDone()    { [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,0.12,0.1,'sine'),i*70)); }
+function sfxLose()    { beep(300,0.15,0.15,'square'); setTimeout(()=>beep(180,0.3,0.12,'square'),150); }
+
+// =============================================
+// GAME START
+// =============================================
+function startGame(mode) {
+  lastMode = mode;
+  resetState(mode);
+  showScreen('s-game');
+  updateLives();
+  updateTopBar();
+  nextCustomer();
+}
+
+function retryGame() { startGame(lastMode); }
+
+// =============================================
+// CUSTOMER GENERATION
+// =============================================
+function getRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function shuffle(arr) { return [...arr].sort(()=>Math.random()-0.5); }
+function fmt(n) { return '$' + n.toFixed(2); }
+function round2(n) { return Math.round(n * 100) / 100; }
+
+function generateCustomer() {
+  const cust = getRandom(CUSTOMERS);
+  const itemCount = 3 + Math.floor(Math.random() * 4); // 3-6 items
+  const items = shuffle(PRODUCTS).slice(0, itemCount);
+  const needsBag = Math.random() < 0.5;
+  const bags = needsBag ? 1 + Math.floor(Math.random() * 3) : 0;
+  return { ...cust, items, bags };
+}
+
+// =============================================
+// NEXT CUSTOMER
+// =============================================
+function nextCustomer() {
+  gs.round++;
+
+  if (gs.mode === 'story' && gs.round > gs.totalRounds) {
+    endGame(true);
+    return;
+  }
+
+  gs.customer = generateCustomer();
+  gs.items = gs.customer.items;
+  gs.scannedIndex = 0;
+  gs.subtotal = 0;
+  gs.bags = gs.customer.bags;
+  gs.total = 0;
+  gs.payMode = null;
+  gs.customerStart = Date.now();
+
+  // Update UI
+  document.getElementById('customer-avatar').textContent = gs.customer.emoji;
+  document.getElementById('customer-name').textContent = gs.customer.name;
+  document.getElementById('customer-msg').textContent = gs.customer.msg;
+  // Update payment hint with customer name
+  const nameEl = document.getElementById('pay-hint-name');
+  if (nameEl) nameEl.textContent = gs.customer.name;
+
+  const prefEl = document.getElementById('customer-payment-pref');
+  const prefMap = { cash:'CASH', card:'CARD', split:'SPLIT' };
+  const classMap = { cash:'pref-cash', card:'pref-card', split:'pref-split' };
+  prefEl.textContent = prefMap[gs.customer.pref];
+  prefEl.className = classMap[gs.customer.pref];
+
+  // Bag notice
+  const bagNotice = document.getElementById('bag-notice');
+  if (gs.bags > 0) {
+    bagNotice.style.display = 'block';
+    bagNotice.textContent = `🛍️ This customer needs ${gs.bags} bag${gs.bags>1?'s':''} (+$${(gs.bags*BAG_COST).toFixed(2)})`;
+  } else {
+    bagNotice.style.display = 'none';
+  }
+
+  // Reset POS
+  document.getElementById('items-list').innerHTML = '';
+  document.getElementById('row-subtotal').style.display = 'none';
+  document.getElementById('row-bag').style.display = 'none';
+  document.getElementById('row-fee').style.display = 'none';
+  document.getElementById('row-total').style.display = 'none';
+
+  // Show scan button
+  document.getElementById('scan-btn').disabled = false;
+  document.getElementById('scan-btn').style.display = 'flex';
+  hidePayment();
+  hideChange();
+  hideSplit();
+  setPaymentMode(false);
+
+  // Show transition
+  showTransition();
+}
+
+function showTransition() {
+  const t = document.getElementById('transition');
+  t.style.display = 'flex';
+  document.getElementById('trans-round').textContent =
+    gs.mode === 'story' ? `Round ${gs.round} of ${gs.totalRounds}` : `Customer #${gs.round}`;
+  document.getElementById('trans-emoji').textContent = gs.customer.emoji;
+  document.getElementById('trans-name').textContent = gs.customer.name;
+  document.getElementById('trans-items').textContent =
+    `${gs.items.length} items · ${gs.bags > 0 ? gs.bags + ' bag(s)' : 'no bags'}`;
+
+  // Rebuild fill animation
+  const old = t.querySelector('.trans-fill');
+  const bar = t.querySelector('.trans-bar');
+  old.remove();
+  const fill = document.createElement('div');
+  fill.className = 'trans-fill';
+  bar.appendChild(fill);
+
+  setTimeout(() => {
+    t.style.display = 'none';
+    startTimer();
+    updateTopBar();
+  }, 1800);
+}
+
+// =============================================
+// TIMER
+// =============================================
+function startTimer() {
+  clearInterval(timerInterval);
+  gs.timeLeft = 35 + (gs.items.length * 3);
+  gs.timerRunning = true;
+  updateTimer();
+  timerInterval = setInterval(() => {
+    gs.timeLeft--;
+    updateTimer();
+    if (gs.timeLeft <= 10) sfxTick();
+    if (gs.timeLeft <= 0) {
+      clearInterval(timerInterval);
+      timeOut();
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+  gs.timerRunning = false;
+}
+
+function updateTimer() {
+  const el = document.getElementById('tb-timer');
+  el.textContent = gs.timeLeft;
+  el.style.color = gs.timeLeft <= 10 ? 'var(--red)' : gs.timeLeft <= 20 ? 'var(--yellow)' : 'var(--text)';
+}
+
+function timeOut() {
+  showFeedback('⏰', 'Time\'s Up!', `${gs.customer.name} left frustrated.`, false);
+  loseLife();
+}
+
+// =============================================
+// SCAN ITEMS
+// =============================================
+function scanNext() {
+  if (gs.scannedIndex >= gs.items.length) return;
+
+  const item = gs.items[gs.scannedIndex];
+  gs.subtotal = round2(gs.subtotal + item.price);
+  gs.scannedIndex++;
+
+  // Add item row
+  const list = document.getElementById('items-list');
+  const row = document.createElement('div');
+  row.className = 'item-row';
+  row.innerHTML = `
+    <span class="item-emoji">${item.emoji}</span>
+    <span class="item-name">${item.name}</span>
+    <span class="item-price">${fmt(item.price)}</span>
+  `;
+  list.appendChild(row);
+  list.scrollTop = list.scrollHeight;
+
+  // Flash
+  const flash = document.getElementById('scan-flash');
+  flash.style.opacity = '1';
+  setTimeout(() => flash.style.opacity = '0', 150);
+  sfxScan();
+
+  // Update subtotal
+  if (gs.scannedIndex >= 1) {
+    document.getElementById('row-subtotal').style.display = 'flex';
+    document.getElementById('val-subtotal').textContent = fmt(gs.subtotal);
+  }
+
+  // All scanned?
+  if (gs.scannedIndex >= gs.items.length) {
+    document.getElementById('scan-btn').disabled = true;
+
+    // Calculate total with bags
+    const bagTotal = round2(gs.bags * BAG_COST);
+    gs.total = round2(gs.subtotal + bagTotal);
+
+    if (gs.bags > 0) {
+      document.getElementById('row-bag').style.display = 'flex';
+      document.getElementById('bag-count').textContent = gs.bags;
+      document.getElementById('val-bag').textContent = fmt(bagTotal);
+    }
+
+    document.getElementById('row-total').style.display = 'flex';
+    document.getElementById('val-total').textContent = fmt(gs.total);
+
+    // Show payment options
+    setTimeout(() => showPaymentOptions(), 400);
+  }
+}
+
+// =============================================
+// PAYMENT
+// =============================================
+function setPaymentMode(on) {
+  const gameEl = document.getElementById('s-game');
+  if (on) gameEl.classList.add('payment-mode');
+  else gameEl.classList.remove('payment-mode');
+}
+
+function showPaymentOptions() {
+  document.getElementById('scan-btn').style.display = 'none';
+  document.getElementById('payment-section').classList.add('show');
+  setPaymentMode(true);
+}
+
+function hidePayment() {
+  document.getElementById('payment-section').classList.remove('show');
+  document.getElementById('scan-btn').style.display = 'flex';
+  document.getElementById('back-btn').classList.remove('show');
+  hideStickyTotal();
+  setPaymentMode(false);
+}
+
+function showBackBtn() {
+  document.getElementById('back-btn').classList.add('show');
+}
+
+function goBack() {
+  // Reset card fee if it was added
+  if (gs.payMode === 'card') {
+    gs.total = round2(gs.total - CARD_FEE);
+    document.getElementById('row-fee').style.display = 'none';
+    document.getElementById('val-total').textContent = fmt(gs.total);
+  }
+  gs.payMode = null;
+  hideChange();
+  hideSplit();
+  hideStickyTotal();
+  document.getElementById('back-btn').classList.remove('show');
+  document.getElementById('scan-btn').style.display = 'none';
+  document.getElementById('payment-section').classList.add('show');
+  setPaymentMode(true);
+}
+
+function choosePay(method) {
+  gs.payMode = method;
+  document.getElementById('payment-section').classList.remove('show');
+
+  // Penalty for choosing wrong payment method
+  if (method !== gs.customer.pref) {
+    gs.score = Math.max(0, gs.score - 15);
+    updateTopBar();
+    // Flash score red briefly
+    const scoreEl = document.getElementById('tb-score');
+    scoreEl.style.color = 'var(--red)';
+    setTimeout(() => scoreEl.style.color = 'var(--green)', 600);
+  }
+
+  if (method === 'cash') {
+    // Random cash amount customer gives
+    const totalCents = Math.round(gs.total * 100);
+    const niceAmounts = [500,1000,1500,2000,2500,3000,4000,5000];
+    const given = niceAmounts.find(a => a > totalCents) || 5000;
+    gs.cashGiven = given / 100;
+    showChangeQuestion('cash', gs.cashGiven);
+
+  } else if (method === 'card') {
+    const totalWithFee = round2(gs.total + CARD_FEE);
+    gs.total = totalWithFee;
+    document.getElementById('row-fee').style.display = 'flex';
+    document.getElementById('val-total').textContent = fmt(totalWithFee);
+    // For card — confirm total amount
+    showChangeQuestion('card', totalWithFee);
+
+  } else if (method === 'split') {
+    showSplitPayment();
+  }
+}
+
+function showStickyTotal(breakdown) {
+  const el = document.getElementById('sticky-total');
+  el.classList.add('show');
+  document.getElementById('st-amount').textContent = fmt(gs.total);
+  document.getElementById('st-breakdown').innerHTML = breakdown || '';
+}
+
+function hideStickyTotal() {
+  document.getElementById('sticky-total').classList.remove('show');
+}
+
+function showChangeQuestion(type, amount) {
+  const area = document.getElementById('change-area');
+  area.classList.add('show');
+  const q = document.getElementById('change-q');
+
+  if (type === 'cash') {
+    q.innerHTML = `Customer hands you <strong>${fmt(gs.cashGiven)}</strong>.<br>How much change do you give back?`;
+    gs.correctAnswer = round2(gs.cashGiven - gs.total);
+    const bagLine = gs.bags > 0 ? `Bags (×${gs.bags}): +${fmt(gs.bags * BAG_COST)}<br>` : '';
+    showStickyTotal(`Subtotal: ${fmt(gs.subtotal)}<br>${bagLine}Cash given: ${fmt(gs.cashGiven)}`);
+  } else {
+    q.innerHTML = `Card payment — <strong>$0.35 fee</strong> added to total.<br>What is the final amount to charge?`;
+    gs.correctAnswer = round2(amount);
+    const bagLine = gs.bags > 0 ? `Bags (×${gs.bags}): +${fmt(gs.bags * BAG_COST)}<br>` : '';
+    showStickyTotal(`Subtotal: ${fmt(gs.subtotal)}<br>${bagLine}Card fee: +$0.35`);
+  }
+
+  showBackBtn();
+  setPaymentMode(true);
+  document.getElementById('change-input').value = '';
+  document.getElementById('change-input').focus();
+}
+
+function hideChange() {
+  document.getElementById('change-area').classList.remove('show');
+  document.getElementById('change-input').value = '';
+  hideStickyTotal();
+}
+
+function showSplitPayment() {
+  const area = document.getElementById('split-area');
+  area.classList.add('show');
+  document.getElementById('split-total-display').textContent = fmt(gs.total);
+  document.getElementById('cash-input').value = '';
+  document.getElementById('card-input').value = '';
+  gs.correctAnswer = gs.total;
+  const bagLine = gs.bags > 0 ? `Bags (×${gs.bags}): +${fmt(gs.bags * BAG_COST)}<br>` : '';
+  showStickyTotal(`Subtotal: ${fmt(gs.subtotal)}<br>${bagLine}Split: Cash + Card`);
+  showBackBtn();
+  setPaymentMode(true);
+}
+
+function hideSplit() {
+  document.getElementById('split-area').classList.remove('show');
+  hideStickyTotal();
+}
+
+// =============================================
+// NUMPAD
+// =============================================
+function np(val) {
+  const input = document.getElementById('change-input');
+  if (val === 'del') {
+    input.value = input.value.slice(0,-1);
+  } else if (val === '.') {
+    if (!input.value.includes('.')) input.value += '.';
+  } else {
+    // Max 2 decimal places
+    const parts = input.value.split('.');
+    if (parts[1] && parts[1].length >= 2) return;
+    input.value += val;
+  }
+}
+
+// =============================================
+// ANSWER SUBMISSION
+// =============================================
+function submitChange() {
+  const raw = parseFloat(document.getElementById('change-input').value);
+  if (isNaN(raw)) return;
+  const answer = round2(raw);
+  const correct = round2(gs.correctAnswer);
+
+  if (Math.abs(answer - correct) < 0.015) {
+    correctAnswer();
+  } else {
+    wrongAnswer(correct);
+  }
+}
+
+function submitSplit() {
+  const cash = parseFloat(document.getElementById('cash-input').value) || 0;
+  const card = parseFloat(document.getElementById('card-input').value) || 0;
+  const combined = round2(cash + card);
+  const correct = round2(gs.total);
+
+  if (Math.abs(combined - correct) < 0.015) {
+    correctAnswer();
+  } else {
+    wrongAnswer(correct);
+  }
+}
+
+// =============================================
+// ANSWER LOGIC
+// =============================================
+function correctAnswer() {
+  stopTimer();
+  sfxCorrect();
+
+  const timeTaken = Math.round((Date.now() - gs.customerStart) / 1000);
+  gs.customerTimes.push(timeTaken);
+
+  const timeBonus = Math.max(0, gs.timeLeft * 2);
+  const basePoints = 100;
+  const earned = basePoints + timeBonus;
+  gs.score += earned;
+  gs.correctAnswers++;
+  gs.customersServed++;
+
+  gs.log.push({
+    customer: gs.customer.name,
+    items: gs.items.length,
+    total: gs.total,
+    payMode: gs.payMode,
+    correct: true,
+    time: timeTaken,
+    points: earned,
+  });
+
+  updateTopBar();
+
+  const detail = gs.payMode === 'cash'
+    ? `Change: ${fmt(gs.correctAnswer)} · +${earned} pts`
+    : gs.payMode === 'card'
+    ? `Total charged: ${fmt(gs.correctAnswer)} · +${earned} pts`
+    : `Split processed correctly · +${earned} pts`;
+
+  showFeedback('✅', 'Correct!', detail, true);
+}
+
+function wrongAnswer(correct) {
+  sfxWrong();
+  gs.mistakes++;
+
+  gs.log.push({
+    customer: gs.customer.name,
+    items: gs.items.length,
+    total: gs.total,
+    payMode: gs.payMode,
+    correct: false,
+    correctAnswer: correct,
+    time: Math.round((Date.now() - gs.customerStart) / 1000),
+    points: 0,
+  });
+
+  const msg = gs.payMode === 'cash'
+    ? `Correct change was ${fmt(correct)}`
+    : `Correct total was ${fmt(correct)}`;
+
+  showFeedback('❌', 'Not quite!', msg, false);
+  loseLife();
+}
+
+function loseLife() {
+  if (gs.mode === 'survival') {
+    gs.lives--;
+    updateLives();
+    if (gs.lives <= 0) {
+      setTimeout(() => endGame(false), 1200);
+      return;
+    }
+  }
+  // Story mode just continues
+  setTimeout(() => {
+    hideFeedback();
+    if (gs.mode === 'story' && gs.round >= gs.totalRounds) {
+      endGame(true);
+    } else {
+      nextCustomer();
+    }
+  }, 1800);
+}
+
+// =============================================
+// FEEDBACK
+// =============================================
+function showFeedback(icon, text, sub, isGood) {
+  stopTimer();
+  const fb = document.getElementById('feedback');
+  document.getElementById('feedback-icon').textContent = icon;
+  document.getElementById('feedback-text').textContent = text;
+  document.getElementById('feedback-text').style.color = isGood ? 'var(--green)' : 'var(--red)';
+  document.getElementById('feedback-sub').textContent = sub;
+  fb.classList.add('show');
+
+  if (isGood) {
+    setTimeout(() => {
+      hideFeedback();
+      if (gs.mode === 'story' && gs.round >= gs.totalRounds) {
+        endGame(true);
+      } else {
+        nextCustomer();
+      }
+    }, 1600);
+  }
+}
+
+function hideFeedback() {
+  document.getElementById('feedback').classList.remove('show');
+  hideChange();
+  hideSplit();
+}
+
+// =============================================
+// LIVES
+// =============================================
+function updateLives() {
+  const row = document.getElementById('lives-row');
+  if (gs.mode !== 'survival') { row.innerHTML = ''; return; }
+  row.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const s = document.createElement('span');
+    s.className = 'life' + (i >= gs.lives ? ' lost' : '');
+    s.textContent = '❤️';
+    row.appendChild(s);
+  }
+}
+
+// =============================================
+// TOP BAR
+// =============================================
+function updateTopBar() {
+  document.getElementById('tb-mode').textContent =
+    gs.mode === 'story' ? 'Story Mode' : 'Survival Mode';
+  document.getElementById('tb-info').textContent =
+    gs.mode === 'story'
+      ? `Round ${Math.min(gs.round, gs.totalRounds)} of ${gs.totalRounds}`
+      : `Customer #${gs.round}`;
+  document.getElementById('tb-score').textContent = gs.score.toLocaleString();
+}
+
+// =============================================
+// END GAME
+// =============================================
+function endGame(completed) {
+  stopTimer();
+  sfxDone();
+  showScreen('s-over');
+
+  const accuracy = gs.correctAnswers + gs.mistakes > 0
+    ? Math.round((gs.correctAnswers / (gs.correctAnswers + gs.mistakes)) * 100)
+    : 0;
+
+  const avgTime = gs.customerTimes.length > 0
+    ? Math.round(gs.customerTimes.reduce((a,b)=>a+b,0) / gs.customerTimes.length)
+    : 0;
+
+  const grade = accuracy >= 90 ? 'A+' : accuracy >= 80 ? 'A' :
+                accuracy >= 70 ? 'B' : accuracy >= 60 ? 'C' :
+                accuracy >= 50 ? 'D' : 'F';
+
+  const gradeColors = {'A+':'#00c896','A':'#00c896','B':'#4ecdc4','C':'#ffd166','D':'#ff6b35','F':'#ff4757'};
+
+  // Emoji and message
+  const emoji = accuracy >= 80 ? '🏆' : accuracy >= 60 ? '😊' : '😅';
+  const title = completed
+    ? (accuracy >= 80 ? 'Shift Complete!' : 'Shift Done!')
+    : 'Shift Over!';
+  const sub = accuracy >= 80
+    ? 'Outstanding work! Your math skills are sharp.'
+    : accuracy >= 60
+    ? 'Good effort! Keep practicing your mental math.'
+    : 'Keep practicing — you\'ll get faster with time!';
+
+  document.getElementById('over-emoji').textContent = emoji;
+  document.getElementById('over-title').textContent = title;
+  document.getElementById('over-sub').textContent = sub;
+  document.getElementById('over-score').textContent = gs.score.toLocaleString();
+  document.getElementById('r-customers').textContent = gs.customersServed;
+  document.getElementById('r-correct').textContent = gs.correctAnswers;
+  document.getElementById('r-mistakes').textContent = gs.mistakes;
+  document.getElementById('r-avgtime').textContent = avgTime + 's';
+  document.getElementById('r-grade').textContent = grade;
+  document.getElementById('r-grade').style.color = gradeColors[grade];
+
+  setTimeout(() => {
+    document.getElementById('perf-fill').style.width = accuracy + '%';
+    document.getElementById('perf-fill').style.background =
+      accuracy >= 70 ? 'var(--green)' : accuracy >= 50 ? 'var(--yellow)' : 'var(--red)';
+  }, 300);
+
+  // High score
+  const best = parseInt(localStorage.getItem('clerkd_best_' + gs.mode) || '0');
+  if (gs.score > best) {
+    localStorage.setItem('clerkd_best_' + gs.mode, gs.score);
+  }
+}
+
+// =============================================
+// PERFORMANCE REPORT DOWNLOAD
+// =============================================
+function downloadReport() {
+  const accuracy = gs.correctAnswers + gs.mistakes > 0
+    ? Math.round((gs.correctAnswers / (gs.correctAnswers + gs.mistakes)) * 100)
+    : 0;
+  const grade = accuracy >= 90 ? 'A+' : accuracy >= 80 ? 'A' :
+                accuracy >= 70 ? 'B' : accuracy >= 60 ? 'C' :
+                accuracy >= 50 ? 'D' : 'F';
+  const date = new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  let logRows = gs.log.map((l, i) => `
+    <tr style="background:${i%2===0?'#f9fafb':'white'}">
+      <td style="padding:8px 12px;">${l.customer}</td>
+      <td style="padding:8px 12px;text-align:center;">${l.items}</td>
+      <td style="padding:8px 12px;text-align:right;">$${l.total.toFixed(2)}</td>
+      <td style="padding:8px 12px;text-align:center;text-transform:capitalize;">${l.payMode||'—'}</td>
+      <td style="padding:8px 12px;text-align:center;">${l.correct?'✅':'❌'}</td>
+      <td style="padding:8px 12px;text-align:center;">${l.time}s</td>
+      <td style="padding:8px 12px;text-align:right;font-weight:700;">${l.points}</td>
+    </tr>
+  `).join('');
+
+  const html = `<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<title>Clerk'd Performance Report</title>
+<style>
+  body{font-family:'Segoe UI',system-ui,sans-serif;max-width:720px;margin:0 auto;padding:32px 24px;color:#1a1a2e;}
+  .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:28px;padding-bottom:20px;border-bottom:3px solid #00c896;}
+  .title{font-size:28px;font-weight:900;color:#1a1a2e;}
+  .title span{color:#00c896;}
+  .subtitle{font-size:13px;color:#6b7280;margin-top:4px;}
+  .grade-box{background:#1a1a2e;color:white;width:64px;height:64px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
+  .stat{background:#f0fdf6;border:1px solid #5DCAA5;border-radius:10px;padding:14px;text-align:center;}
+  .stat-val{font-size:22px;font-weight:900;color:#0f6e56;}
+  .stat-lbl{font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin-top:3px;}
+  .section-title{font-size:14px;font-weight:700;margin:20px 0 10px;color:#374151;text-transform:uppercase;letter-spacing:1px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{background:#1a1a2e;color:white;padding:10px 12px;text-align:left;}
+  .feedback{background:#f0fdf6;border:1px solid #5DCAA5;border-radius:10px;padding:16px;margin-top:20px;}
+  .feedback h3{color:#0f6e56;margin-bottom:8px;}
+  .feedback ul{padding-left:18px;color:#374151;line-height:2;}
+  .footer{text-align:center;font-size:12px;color:#9ca3af;margin-top:32px;padding-top:16px;border-top:1px solid #e5e7eb;}
+</style></head><body>
+<div class="header">
+  <div>
+    <div class="title">Clerk'd<span>.</span> Performance Report</div>
+    <div class="subtitle">${date} · ${gs.mode === 'story' ? 'Story Mode' : 'Survival Mode'}</div>
+  </div>
+  <div class="grade-box">${grade}</div>
+</div>
+<div class="stats">
+  <div class="stat"><div class="stat-val">${gs.score.toLocaleString()}</div><div class="stat-lbl">Score</div></div>
+  <div class="stat"><div class="stat-val">${gs.customersServed}</div><div class="stat-lbl">Served</div></div>
+  <div class="stat"><div class="stat-val">${accuracy}%</div><div class="stat-lbl">Accuracy</div></div>
+  <div class="stat"><div class="stat-val">${gs.mistakes}</div><div class="stat-lbl">Mistakes</div></div>
+</div>
+<div class="section-title">Transaction Log</div>
+<table>
+  <tr><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Result</th><th>Time</th><th>Points</th></tr>
+  ${logRows || '<tr><td colspan="7" style="text-align:center;padding:16px;color:#9ca3af;">No transactions recorded</td></tr>'}
+</table>
+<div class="feedback">
+  <h3>📊 Performance Feedback</h3>
+  <ul>
+    ${accuracy >= 80 ? '<li>Excellent accuracy — strong mental math skills demonstrated</li>' : '<li>Work on mental addition with decimals — practice daily transactions</li>'}
+    ${gs.mistakes === 0 ? '<li>Perfect score — zero calculation errors!</li>' : `<li>${gs.mistakes} mistake${gs.mistakes>1?'s':''} made — review ${gs.mistakes>2?'decimal addition and ':''}making change</li>`}
+    ${gs.log.filter(l=>l.payMode==='split').length > 0 ? '<li>Handled split payments — advanced skill demonstrated</li>' : ''}
+    <li>Real-world skills practiced: decimal addition, making change, payment processing</li>
+  </ul>
+</div>
+<div class="footer">Generated by Clerk'd · Real World Math Game · For classroom use</div>
+</body></html>`;
+
+  const blob = new Blob([html], {type:'text/html'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'clerkd-report.html';
+  a.click();
+
+  const box = document.getElementById('report-box');
+  box.style.borderColor = 'var(--green)';
+  box.innerHTML = '✅ Report downloaded! Open in browser to print/share.';
+}
+
+// =============================================
+// KEYBOARD SUPPORT
+// =============================================
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    if (document.getElementById('change-area').classList.contains('show')) {
+      submitChange();
+    } else if (document.getElementById('split-area').classList.contains('show')) {
+      submitSplit();
+    }
+  }
+});
+
+// =============================================
+// INIT
+// =============================================
+showScreen('s-start');
+
+// FUTURE: Teacher dashboard — track multiple students' reports
+// FUTURE: Leaderboard — submit scores to a backend
+// FUTURE: Custom product list — teachers set their own items/prices
+// FUTURE: Difficulty settings — easier decimals for Grade 5-6
+// FUTURE: Multiplayer — two clerks compete on the same shift
+</script>
+</body>
+</html>
